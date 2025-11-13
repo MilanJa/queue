@@ -3,10 +3,10 @@
 ```
     🚦 Queue Server 🚦
     ╔═══════════════════════════════════════╗
-    ║  Request 1  →  [🔒 Processing...]    ║
-    ║  Request 2  →  [⏳ Waiting...]       ║
-    ║  Request 3  →  [⏳ Waiting...]       ║
-    ║  Request 4  →  [⏳ Waiting...]       ║
+    ║  Request 1  →  [🔒 Processing...]     ║
+    ║  Request 2  →  [⏳ Waiting...]        ║
+    ║  Request 3  →  [⏳ Waiting...]        ║
+    ║  Request 4  →  [⏳ Waiting...]        ║
     ╚═══════════════════════════════════════╝
          ID-based locking in action!
 ```

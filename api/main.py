@@ -1,9 +1,26 @@
+"""
+FastAPI Proxy Server for Express Lock Endpoint
+
+This server acts as a proxy to an Express server that implements ID-based resource locking.
+When the Express server returns a 423 (Locked) status, this server automatically retries
+the request until the lock is released, providing a seamless queueing experience.
+
+Configuration:
+    EXPRESS_SERVER_URL: URL of the Express server to proxy requests to
+    MAX_RETRIES: Maximum number of retry attempts before timing out
+    RETRY_DELAY_MS: Delay in milliseconds between retry attempts
+"""
+
 import asyncio
 
 import httpx
 from fastapi import FastAPI, HTTPException
 
-app = FastAPI()
+app = FastAPI(
+    title="Queue Proxy Server",
+    description="Proxies requests to Express server with automatic retry logic for locked resources",
+    version="1.0.0",
+)
 
 EXPRESS_SERVER_URL = "http://localhost:3000"
 MAX_RETRIES = 100
@@ -13,9 +30,33 @@ RETRY_DELAY_MS = 50  # milliseconds
 @app.get("/request/{id}")
 async def request_with_lock(id: int):
     """
-    Make a request to the Express server with the given ID.
-    This endpoint will retry if the resource is locked (423 status),
-    waiting until the lock is released and a successful response is received.
+    Request a locked resource by ID with automatic retry logic.
+
+    This endpoint proxies requests to the Express server and automatically retries
+    when the resource is locked (423 status code). It will continue retrying until
+    either the request succeeds or the maximum number of retries is exceeded.
+
+    Args:
+        id (int): The unique identifier of the resource to request
+
+    Returns:
+        dict: The successful response from the Express server
+
+    Raises:
+        HTTPException:
+            - 423: If the resource is locked (returned by Express)
+            - 400: If the ID parameter is invalid (returned by Express)
+            - 503: If unable to connect to the Express server
+            - 504: If maximum retries exceeded while waiting for lock
+
+    Example:
+        GET /request/42
+
+        Success response:
+        {
+            "success": true,
+            "message": "Request for ID 42 processed successfully"
+        }
     """
     url = f"{EXPRESS_SERVER_URL}/lock?id={id}"
 
@@ -55,6 +96,12 @@ async def request_with_lock(id: int):
 
 @app.get("/")
 async def root():
+    """
+    Root endpoint providing API information.
+
+    Returns:
+        dict: Welcome message and usage information
+    """
     return {
         "message": "FastAPI proxy server for Express lock endpoint",
         "usage": "GET /request/{id} - Make a request that waits for lock availability",
